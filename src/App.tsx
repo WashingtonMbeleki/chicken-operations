@@ -190,13 +190,18 @@ export default function App() {
         isDemoMode={data.isDemoMode}
         onClose={() => setSettingsOpen(false)}
         onSavePrices={handleSavePrices}
-        onResetDemoData={() => {
-          data.resetDemoData();
-          showToast('Sample demo data reloaded');
+        onImportHistoricalSales={async () => {
+          const result = await data.importHistoricalSales();
+          showToast(
+            result.added === 0
+              ? `All ${result.skipped} historical sales already imported`
+              : `Imported ${result.added} historical sales`,
+          );
+          return result;
         }}
         onClearDemoData={() => {
           data.clearDemoData();
-          showToast('Demo data cleared');
+          showToast('Local data cleared');
         }}
       />
     </div>

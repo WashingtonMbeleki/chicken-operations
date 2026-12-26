@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Clock, Minus, Plus, Send } from 'lucide-react';
-import { PRODUCT_ORDER, PRODUCTS } from '../constants';
-import { formatRand } from '../lib/format';
+import { CheckCircle2, Clock, Minus, Package, Plus, Send } from 'lucide-react';
+import { EGG_TRAY_SIZE, PRODUCT_ORDER, PRODUCTS } from '../constants';
+import { calculateEggPricing, formatRand } from '../lib/format';
 import type {
   FamilyMember,
   NewSaleInput,
@@ -44,6 +44,19 @@ export function SellScreen({
     return PRODUCT_ORDER.filter((key) => quantities[key] > 0).map((key) => {
       const qty = quantities[key];
       const unitPrice = prices[key];
+      if (key === 'egg') {
+        const eggPricing = calculateEggPricing(qty, unitPrice);
+        const isOnlyTrays = eggPricing.trays > 0 && eggPricing.loose === 0;
+        return {
+          product: key,
+          label: isOnlyTrays ? 'Tray of 30 Eggs' : PRODUCTS[key].label,
+          quantity: qty,
+          unitPrice: isOnlyTrays
+            ? Number((eggPricing.trayPrice / EGG_TRAY_SIZE).toFixed(2))
+            : unitPrice,
+          subtotal: eggPricing.subtotal,
+        };
+      }
       return {
         product: key,
         label: PRODUCTS[key].label,
@@ -138,8 +151,14 @@ export function SellScreen({
           const meta = PRODUCTS[key];
           const qty = quantities[key];
           const unitPrice = prices[key];
-          const subtotal = qty * unitPrice;
+          const eggPricing =
+            key === 'egg' ? calculateEggPricing(qty, unitPrice) : null;
+          const subtotal = eggPricing ? eggPricing.subtotal : qty * unitPrice;
           const active = qty > 0;
+          const effectiveTrayPrice =
+            key === 'egg'
+              ? calculateEggPricing(EGG_TRAY_SIZE, unitPrice).trayPrice
+              : 0;
 
           return (
             <section
@@ -161,6 +180,17 @@ export function SellScreen({
                   {active && (
                     <p className="mt-0.5 text-sm font-bold text-green-700">
                       Subtotal: {formatRand(subtotal)}
+                      {eggPricing && eggPricing.trays > 0 && (
+                        <span className="ml-1 text-xs font-semibold text-amber-800">
+                          ({eggPricing.trays}{' '}
+                          {eggPricing.trays === 1 ? 'tray' : 'trays'} @{' '}
+                          {formatRand(eggPricing.trayPrice)}
+                          {eggPricing.loose > 0
+                            ? ` + ${eggPricing.loose} × ${formatRand(unitPrice)}`
+                            : ''}
+                          )
+                        </span>
+                      )}
                     </p>
                   )}
                 </div>
@@ -216,6 +246,19 @@ export function SellScreen({
                   </button>
                 ))}
               </div>
+
+              {key === 'egg' && (
+                <button
+                  type="button"
+                  onClick={() => adjustQty('egg', EGG_TRAY_SIZE)}
+                  className="mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-400 bg-amber-50 px-3 text-sm font-extrabold text-amber-900 transition hover:bg-amber-100 active:scale-[0.98]"
+                >
+                  <Package className="h-4 w-4 text-amber-700" />
+                  <span>
+                    Tray of {EGG_TRAY_SIZE} Eggs ({formatRand(effectiveTrayPrice)})
+                  </span>
+                </button>
+              )}
             </section>
           );
         })}

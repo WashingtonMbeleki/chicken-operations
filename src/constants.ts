@@ -53,6 +53,9 @@ export const DEFAULT_PRICES: PriceSettings = {
   egg: 2,
 };
 
+export const EGG_TRAY_SIZE = 30;
+export const EGG_TRAY_PRICE = 50;
+
 export const PRODUCTS: Record<ProductKey, ProductMeta> = {
   broiler: {
     key: 'broiler',
@@ -79,7 +82,7 @@ export const PRODUCTS: Record<ProductKey, ProductMeta> = {
     shortLabel: 'Eggs',
     unit: 'egg',
     defaultPrice: DEFAULT_PRICES.egg,
-    quickAdds: [6, 12, 15, 30],
+    quickAdds: [6, 10, 12, 15],
   },
 };
 
@@ -97,7 +100,6 @@ export const STORAGE_KEYS = {
   demoSales: 'family_poultry_demo_sales_v1',
   demoExpenses: 'family_poultry_demo_expenses_v1',
   demoPrices: 'family_poultry_demo_prices_v1',
-  demoSeeded: 'family_poultry_demo_seeded_v1',
 } as const;
 
 export const FIRESTORE_COLLECTIONS = {

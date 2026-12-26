@@ -22,7 +22,7 @@ This guide gets **Family Poultry** live for free with real-time sync across Eddi
    - `VITE_FIREBASE_MESSAGING_SENDER_ID`
    - `VITE_FIREBASE_APP_ID`
 
-> **Local testing without Firebase:** If you don't create `.env.local`, the app automatically runs in `DEMO_MODE` with sample data stored in `localStorage`.
+> **Local testing without Firebase:** If you don't create `.env.local`, the app starts empty in `DEMO_MODE` and stores any entries you record in `localStorage`.
 
 ---
 

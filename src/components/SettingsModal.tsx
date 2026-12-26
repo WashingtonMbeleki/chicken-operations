@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Database, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { DEFAULT_PRICES, PRODUCT_ORDER, PRODUCTS } from '../constants';
+import { HISTORICAL_SALES } from '../lib/historicalSeed';
 import type { PriceSettings, ProductKey } from '../types';
 
 interface SettingsModalProps {
@@ -9,7 +10,7 @@ interface SettingsModalProps {
   isDemoMode: boolean;
   onClose: () => void;
   onSavePrices: (next: PriceSettings) => Promise<void>;
-  onResetDemoData: () => void;
+  onImportHistoricalSales: () => Promise<{ added: number; skipped: number }>;
   onClearDemoData: () => void;
 }
 
@@ -19,7 +20,7 @@ export function SettingsModal({
   isDemoMode,
   onClose,
   onSavePrices,
-  onResetDemoData,
+  onImportHistoricalSales,
   onClearDemoData,
 }: SettingsModalProps) {
   const [draft, setDraft] = useState<Record<ProductKey, string>>({
@@ -28,6 +29,8 @@ export function SettingsModal({
     egg: String(prices.egg),
   });
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,6 +41,7 @@ export function SettingsModal({
         egg: String(prices.egg),
       });
       setValidationError(null);
+      setImportMessage(null);
     }
   }, [open, prices]);
 
@@ -85,6 +89,34 @@ export function SettingsModal({
     setValidationError(null);
   };
 
+  const handleImportHistorical = async () => {
+    setImporting(true);
+    setValidationError(null);
+    setImportMessage(null);
+    try {
+      const { added, skipped } = await onImportHistoricalSales();
+      if (added === 0) {
+        setImportMessage(
+          `All ${skipped} historical sales are already imported (0 duplicates added).`,
+        );
+      } else if (skipped > 0) {
+        setImportMessage(
+          `Imported ${added} historical sales (${skipped} already present, skipped).`,
+        );
+      } else {
+        setImportMessage(`Imported all ${added} historical sales (Oct–Dec 2026).`);
+      }
+    } catch (err) {
+      setValidationError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to import historical sales.',
+      );
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
@@ -92,7 +124,7 @@ export function SettingsModal({
       aria-modal="true"
       aria-labelledby="settings-title"
     >
-      <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 id="settings-title" className="text-xl font-extrabold text-slate-900">
@@ -174,35 +206,49 @@ export function SettingsModal({
           </button>
         </div>
 
+        <div className="mt-5 border-t border-slate-200 pt-4">
+          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+            Historical Sales Import
+          </p>
+          <p className="mb-2.5 text-xs font-medium text-slate-500">
+            Loads {HISTORICAL_SALES.length} past sales from Eddie&apos;s ledger
+            (Oct–Dec 2026, R4 804 total). Safe to tap more than once—duplicates
+            are skipped.
+          </p>
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => void handleImportHistorical()}
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 px-3 text-sm font-extrabold text-emerald-800 transition hover:bg-emerald-100 active:scale-[0.98] disabled:opacity-60"
+          >
+            <Database className="h-4 w-4" />
+            <span>
+              {importing ? 'Importing...' : 'Import Historical Data'}
+            </span>
+          </button>
+          {importMessage && (
+            <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+              {importMessage}
+            </p>
+          )}
+        </div>
+
         {isDemoMode && (
           <div className="mt-5 border-t border-slate-200 pt-4">
             <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-              Demo Mode Controls
+              Local Storage Controls
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onResetDemoData();
-                  onClose();
-                }}
-                className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-100 px-3 text-xs font-bold text-amber-900 hover:bg-amber-200"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reload Sample Data</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClearDemoData();
-                  onClose();
-                }}
-                className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-red-100 px-3 text-xs font-bold text-red-800 hover:bg-red-200"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Clear All Data</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClearDemoData();
+                onClose();
+              }}
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-red-100 px-3 text-xs font-bold text-red-800 hover:bg-red-200"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Clear All Local Data</span>
+            </button>
           </div>
         )}
       </div>

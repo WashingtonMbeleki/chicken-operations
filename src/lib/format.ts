@@ -1,5 +1,29 @@
 import type { SaleItem } from '../types';
-import { PRODUCTS } from '../constants';
+import { EGG_TRAY_PRICE, EGG_TRAY_SIZE, PRODUCTS } from '../constants';
+
+export interface EggPricingBreakdown {
+  trays: number;
+  loose: number;
+  trayPrice: number;
+  subtotal: number;
+}
+
+/** Price eggs with the tray bundle discount (default: 30 eggs for R50). */
+export function calculateEggPricing(
+  quantity: number,
+  unitPrice: number,
+): EggPricingBreakdown {
+  const safeQty = Math.max(0, Math.floor(quantity));
+  const trayPrice = Math.min(EGG_TRAY_PRICE, EGG_TRAY_SIZE * unitPrice);
+  const trays = Math.floor(safeQty / EGG_TRAY_SIZE);
+  const loose = safeQty % EGG_TRAY_SIZE;
+  return {
+    trays,
+    loose,
+    trayPrice,
+    subtotal: trays * trayPrice + loose * unitPrice,
+  };
+}
 
 const WHOLE_RAND = new Intl.NumberFormat('en-ZA', {
   maximumFractionDigits: 0,

@@ -9,6 +9,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   DEFAULT_PRICES,
@@ -16,9 +17,9 @@ import {
   SETTINGS_DOC_ID,
   STORAGE_KEYS,
 } from '../constants';
-import { buildDemoSeedData } from '../lib/demoData';
 import { DEMO_MODE, db } from '../lib/firebase';
 import { getDateKey, getMonthKey } from '../lib/format';
+import { HISTORICAL_SALES } from '../lib/historicalSeed';
 import type {
   Expense,
   FamilyMember,
@@ -43,34 +44,19 @@ function loadDemoState(): {
   prices: PriceSettings;
 } {
   try {
-    const alreadySeeded = window.localStorage.getItem(STORAGE_KEYS.demoSeeded);
-    if (!alreadySeeded) {
-      const seed = buildDemoSeedData();
-      window.localStorage.setItem(
-        STORAGE_KEYS.demoSales,
-        JSON.stringify(seed.sales),
-      );
-      window.localStorage.setItem(
-        STORAGE_KEYS.demoExpenses,
-        JSON.stringify(seed.expenses),
-      );
-      window.localStorage.setItem(
-        STORAGE_KEYS.demoPrices,
-        JSON.stringify(seed.prices),
-      );
-      window.localStorage.setItem(STORAGE_KEYS.demoSeeded, 'true');
-      return seed;
-    }
-
     const sales = safeParse<Sale[]>(
       window.localStorage.getItem(STORAGE_KEYS.demoSales),
       [],
-    ).sort((a, b) => b.timestamp - a.timestamp);
+    )
+      .filter((s) => !s.id.startsWith('demo-sale-'))
+      .sort((a, b) => b.timestamp - a.timestamp);
 
     const expenses = safeParse<Expense[]>(
       window.localStorage.getItem(STORAGE_KEYS.demoExpenses),
       [],
-    ).sort((a, b) => b.timestamp - a.timestamp);
+    )
+      .filter((e) => !e.id.startsWith('demo-exp-'))
+      .sort((a, b) => b.timestamp - a.timestamp);
 
     const storedPrices = safeParse<Partial<PriceSettings>>(
       window.localStorage.getItem(STORAGE_KEYS.demoPrices),
@@ -87,7 +73,11 @@ function loadDemoState(): {
       },
     };
   } catch {
-    return buildDemoSeedData();
+    return {
+      sales: [],
+      expenses: [],
+      prices: { ...DEFAULT_PRICES },
+    };
   }
 }
 
@@ -118,7 +108,7 @@ export interface UseBusinessDataResult {
   addExpense: (input: NewExpenseInput) => Promise<void>;
   deleteExpense: (expenseId: string) => Promise<void>;
   updatePrices: (next: PriceSettings) => Promise<void>;
-  resetDemoData: () => void;
+  importHistoricalSales: () => Promise<{ added: number; skipped: number }>;
   clearDemoData: () => void;
 }
 
@@ -384,17 +374,40 @@ export function useBusinessData(): UseBusinessDataResult {
     );
   }, []);
 
-  const resetDemoData = useCallback(() => {
-    if (!DEMO_MODE) return;
-    const seed = buildDemoSeedData();
-    setSales(seed.sales);
-    setExpenses(seed.expenses);
-    setPrices(seed.prices);
-    saveDemoKey(STORAGE_KEYS.demoSales, seed.sales);
-    saveDemoKey(STORAGE_KEYS.demoExpenses, seed.expenses);
-    saveDemoKey(STORAGE_KEYS.demoPrices, seed.prices);
-    window.localStorage.setItem(STORAGE_KEYS.demoSeeded, 'true');
-  }, []);
+  const importHistoricalSales = useCallback(async (): Promise<{
+    added: number;
+    skipped: number;
+  }> => {
+    const existingIds = new Set(sales.map((s) => s.id));
+    const toAdd = HISTORICAL_SALES.filter((row) => !existingIds.has(row.id));
+    const skipped = HISTORICAL_SALES.length - toAdd.length;
+
+    if (toAdd.length === 0) {
+      return { added: 0, skipped };
+    }
+
+    if (DEMO_MODE || !db) {
+      setSales((prev) => {
+        const prevIds = new Set(prev.map((s) => s.id));
+        const uniqueNew = HISTORICAL_SALES.filter((row) => !prevIds.has(row.id));
+        const next = [...uniqueNew, ...prev].sort(
+          (a, b) => b.timestamp - a.timestamp,
+        );
+        saveDemoKey(STORAGE_KEYS.demoSales, next);
+        return next;
+      });
+      return { added: toAdd.length, skipped };
+    }
+
+    // Use deterministic document IDs inside a batch so repeated clicks never duplicate records.
+    const batch = writeBatch(db);
+    for (const row of toAdd) {
+      const { id, ...record } = row;
+      batch.set(doc(db, FIRESTORE_COLLECTIONS.sales, id), record);
+    }
+    await batch.commit();
+    return { added: toAdd.length, skipped };
+  }, [sales]);
 
   const clearDemoData = useCallback(() => {
     if (!DEMO_MODE) return;
@@ -402,7 +415,6 @@ export function useBusinessData(): UseBusinessDataResult {
     setExpenses([]);
     saveDemoKey(STORAGE_KEYS.demoSales, []);
     saveDemoKey(STORAGE_KEYS.demoExpenses, []);
-    window.localStorage.setItem(STORAGE_KEYS.demoSeeded, 'true');
   }, []);
 
   return {
@@ -420,7 +432,7 @@ export function useBusinessData(): UseBusinessDataResult {
     addExpense,
     deleteExpense,
     updatePrices,
-    resetDemoData,
+    importHistoricalSales,
     clearDemoData,
   };
 }

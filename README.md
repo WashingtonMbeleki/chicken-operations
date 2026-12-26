@@ -13,7 +13,7 @@ Built for **Eddie, Mom, Dad, Queen, and Nobuhle** with real-time Firebase Firest
 - **Monthly Analytics (`Analytics`):** Month-by-month net profit (`Paid − Expenses`), potential profit (including `Owing`), unit totals, daily breakdown bar chart (`Cash (R)`, `Birds`, `Eggs`), daily table, and per-member breakdown.
 - **Configurable Prices:** Tap the gear icon in the top bar to update unit prices for Broiler, Chicken, and Egg. Changes sync across devices and only affect **new** sales—past sales keep their recorded unit prices.
 - **Installable PWA & Offline Support:** Configured with `vite-plugin-pwa` (`registerType: 'autoUpdate'`) and Firestore persistent local cache for mobile home-screen installation and offline resilience.
-- **Automatic Demo Mode:** If Firebase environment variables are omitted, the app runs in `DEMO_MODE` with seeded sample data stored in `localStorage` (plus reload/clear controls inside Settings).
+- **Automatic Local Mode:** If Firebase environment variables are omitted, the app starts empty in `DEMO_MODE` and saves entries to `localStorage` (with a clear control inside Settings).
 
 ## Tech Stack
 
@@ -76,7 +76,6 @@ Without a `.env.local` file, the app automatically starts in `DEMO_MODE` using `
 │   │   └── useUser.ts          # Active family member stored in localStorage
 │   ├── lib/
 │   │   ├── analytics.ts    # Monthly & per-member aggregation logic
-│   │   ├── demoData.ts     # Sample seed data for DEMO_MODE
 │   │   ├── firebase.ts     # Firebase initialization & persistent cache setup
 │   │   └── format.ts       # ZAR currency and date formatting helpers
 │   ├── constants.ts        # Family members, default prices, categories, storage/collection keys
