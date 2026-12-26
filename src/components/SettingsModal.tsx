@@ -212,8 +212,8 @@ export function SettingsModal({
           </p>
           <p className="mb-2.5 text-xs font-medium text-slate-500">
             Loads {HISTORICAL_SALES.length} past sales from Eddie&apos;s ledger
-            (Oct–Dec 2026, R4 804 total). Safe to tap more than once—duplicates
-            are skipped.
+            (Oct–Dec 2026: 44 PAID / R3 914, 7 OWING / R890). Safe to tap more
+            than once—duplicates are skipped.
           </p>
           <button
             type="button"

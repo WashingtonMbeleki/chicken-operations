@@ -12,6 +12,7 @@ function localTs(
 
 /**
  * Historical ledger sales (2026-10-20 to 2026-12-26) recorded by Eddie.
+ * Tick key: 1 orange = OWING, 1 green/blue = PAID, 2 ticks = PAID (settledBy set).
  * Deterministic `hist-*` IDs ensure re-importing never creates duplicates.
  */
 export const HISTORICAL_SALES: Sale[] = [
@@ -25,7 +26,8 @@ export const HISTORICAL_SALES: Sale[] = [
     totalAmount: 36,
     status: 'PAID',
     customerName: "Slindile",
-    note: "",
+    note: "Taken on credit - paid off later (2 ticks)",
+    settledBy: 'Eddie',
   },
   {
     id: 'hist-2026-10-29-02',
@@ -49,7 +51,8 @@ export const HISTORICAL_SALES: Sale[] = [
     totalAmount: 50,
     status: 'PAID',
     customerName: "Joyce",
-    note: "Tray of 30",
+    note: "Tray of 30 - Taken on credit - paid off later (2 ticks)",
+    settledBy: 'Eddie',
   },
   {
     id: 'hist-2026-11-07-04',
@@ -227,9 +230,9 @@ export const HISTORICAL_SALES: Sale[] = [
     sellerName: 'Eddie',
     items: [{ product: 'broiler', label: "Broiler", quantity: 1, unitPrice: 130, subtotal: 130 }],
     totalAmount: 130,
-    status: 'PAID',
+    status: 'OWING',
     customerName: "Regular Customer",
-    note: "",
+    note: "Single orange tick - on hand",
   },
   {
     id: 'hist-2026-12-16-19',
@@ -299,9 +302,9 @@ export const HISTORICAL_SALES: Sale[] = [
     sellerName: 'Eddie',
     items: [{ product: 'broiler', label: "Broiler", quantity: 1, unitPrice: 130, subtotal: 130 }],
     totalAmount: 130,
-    status: 'PAID',
+    status: 'OWING',
     customerName: "Regular Customer",
-    note: "",
+    note: "Single orange tick - on hand",
   },
   {
     id: 'hist-2026-12-19-25',
@@ -361,7 +364,8 @@ export const HISTORICAL_SALES: Sale[] = [
     totalAmount: 130,
     status: 'PAID',
     customerName: "Customer",
-    note: "",
+    note: "Taken on credit - paid off later (2 ticks)",
+    settledBy: 'Eddie',
   },
   {
     id: 'hist-2026-12-21-30',
@@ -395,9 +399,9 @@ export const HISTORICAL_SALES: Sale[] = [
     sellerName: 'Eddie',
     items: [{ product: 'broiler', label: "Broiler", quantity: 2, unitPrice: 130, subtotal: 260 }],
     totalAmount: 260,
-    status: 'PAID',
+    status: 'OWING',
     customerName: "Customer",
-    note: "",
+    note: "Single orange tick - on hand",
   },
   {
     id: 'hist-2026-12-22-33',
@@ -409,7 +413,8 @@ export const HISTORICAL_SALES: Sale[] = [
     totalAmount: 130,
     status: 'PAID',
     customerName: "Customer",
-    note: "",
+    note: "Taken on credit - paid off later (2 ticks)",
+    settledBy: 'Eddie',
   },
   {
     id: 'hist-2026-12-22-34',
@@ -419,9 +424,9 @@ export const HISTORICAL_SALES: Sale[] = [
     sellerName: 'Eddie',
     items: [{ product: 'egg', label: "Egg", quantity: 5, unitPrice: 2, subtotal: 10 }],
     totalAmount: 10,
-    status: 'PAID',
+    status: 'OWING',
     customerName: "Regular Customer",
-    note: "",
+    note: "Single orange tick - on hand",
   },
   {
     id: 'hist-2026-12-23-35',
@@ -443,9 +448,9 @@ export const HISTORICAL_SALES: Sale[] = [
     sellerName: 'Eddie',
     items: [{ product: 'chicken', label: "Chicken", quantity: 2, unitPrice: 90, subtotal: 180 }],
     totalAmount: 180,
-    status: 'PAID',
+    status: 'OWING',
     customerName: "Customer",
-    note: "2 standard chickens @ R90",
+    note: "2 standard chickens @ R90 - Single orange tick",
   },
   {
     id: 'hist-2026-12-24-37',
@@ -551,9 +556,9 @@ export const HISTORICAL_SALES: Sale[] = [
     sellerName: 'Eddie',
     items: [{ product: 'egg', label: "Tray of 30 Eggs", quantity: 30, unitPrice: 1.67, subtotal: 50 }],
     totalAmount: 50,
-    status: 'PAID',
+    status: 'OWING',
     customerName: "Regular Customer",
-    note: "Tray of 30",
+    note: "Tray of 30 - Single orange tick",
   },
   {
     id: 'hist-2026-12-25-46',
@@ -587,9 +592,9 @@ export const HISTORICAL_SALES: Sale[] = [
     sellerName: 'Eddie',
     items: [{ product: 'broiler', label: "Broiler", quantity: 1, unitPrice: 130, subtotal: 130 }],
     totalAmount: 130,
-    status: 'PAID',
+    status: 'OWING',
     customerName: "Customer",
-    note: "",
+    note: "Single orange tick - on hand",
   },
   {
     id: 'hist-2026-12-25-49',

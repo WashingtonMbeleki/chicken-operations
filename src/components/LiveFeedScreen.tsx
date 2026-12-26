@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  CheckCheck,
   CheckCircle2,
   Clock,
   ReceiptText,
@@ -195,6 +196,7 @@ export function LiveFeedScreen({
             if (entry.kind === 'sale') {
               const { sale } = entry;
               const isPaid = sale.status === 'PAID';
+              const wasOnCredit = isPaid && Boolean(sale.settledBy);
               const memberColors = MEMBER_BADGE_COLORS[sale.sellerName];
               const summary = formatItemsSummary(sale.items);
               const isBusy = busyId === sale.id;
@@ -221,13 +223,24 @@ export function LiveFeedScreen({
                               : 'bg-amber-200 text-amber-950'
                           }`}
                         >
-                          {isPaid ? (
+                          {wasOnCredit ? (
+                            <CheckCheck className="h-3.5 w-3.5" />
+                          ) : isPaid ? (
                             <CheckCircle2 className="h-3.5 w-3.5" />
                           ) : (
                             <Clock className="h-3.5 w-3.5" />
                           )}
                           {isPaid ? 'PAID' : 'OWING'}
                         </span>
+                        {wasOnCredit && (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900 ring-1 ring-amber-300">
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 rounded-full bg-amber-500"
+                            />
+                            Paid off (was on credit)
+                          </span>
+                        )}
                         <span className="text-xs font-medium text-slate-500">
                           {formatRelativeDate(sale.timestamp)}
                         </span>
@@ -250,10 +263,11 @@ export function LiveFeedScreen({
                         </p>
                       )}
 
-                      {isPaid && sale.settledBy && sale.settledAt && (
+                      {wasOnCredit && sale.settledBy && (
                         <p className="mt-1.5 text-xs font-semibold text-green-700">
-                          Marked paid by {sale.settledBy} •{' '}
-                          {formatRelativeDate(sale.settledAt)}
+                          {sale.settledAt
+                            ? `Paid off by ${sale.settledBy} • ${formatRelativeDate(sale.settledAt)}`
+                            : `Paid off (was on credit) • Recorded by ${sale.settledBy}`}
                         </p>
                       )}
                     </div>
