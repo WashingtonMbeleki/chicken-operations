@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// Family Poultry & Egg Business Tracker — Starter Firestore Rules
+//
+// IMPORTANT SECURITY NOTE:
+// This app uses a frictionless family name picker (Eddie, Mom, Dad, Queen, Nobuhle)
+// stored in localStorage rather than full accounts. Because Firestore rules cannot
+// inspect localStorage, these starter rules validate document structure, allowed
+// family member names, payment statuses, and positive amounts.
+//
+// Anyone with your Firebase project config could still call Firestore directly.
+// For stronger protection later, enable Firebase Auth (e.g. Email/Password or
+// Anonymous Auth with a shared family PIN check via Cloud Functions) and require
+// `request.auth != null` on all reads and writes.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isFamilyMember(name) {
+      return name in ['Eddie', 'Mom', 'Dad', 'Queen', 'Nobuhle'];
+    }
+
+    function isValidDateKey(value) {
+      return value is string && value.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidMonthKey(value) {
+      return value is string && value.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function isValidSale(data) {
+      return data.timestamp is number
+        && isValidDateKey(data.dateKey)
+        && isValidMonthKey(data.monthKey)
+        && isFamilyMember(data.sellerName)
+        && data.items is list
+        && data.items.size() > 0
+        && data.items.size() <= 10
+        && data.totalAmount is number
+        && data.totalAmount > 0
+        && data.totalAmount <= 1000000
+        && data.status in ['PAID', 'OWING']
+        && data.customerName is string
+        && data.customerName.size() <= 100
+        && data.note is string
+        && data.note.size() <= 300;
+    }
+
+    function isValidExpense(data) {
+      return data.timestamp is number
+        && isValidDateKey(data.dateKey)
+        && isValidMonthKey(data.monthKey)
+        && isFamilyMember(data.loggedBy)
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 1000000
+        && data.category in [
+          'Feed',
+          'Chicks',
+          'Transport',
+          'Electricity / Gas',
+          'Packaging / Trays',
+          'Other'
+        ]
+        && data.description is string
+        && data.description.size() <= 200;
+    }
+
+    function isValidPrices(prices) {
+      return prices is map
+        && prices.broiler is number && prices.broiler > 0 && prices.broiler <= 10000
+        && prices.chicken is number && prices.chicken > 0 && prices.chicken <= 10000
+        && prices.egg is number && prices.egg > 0 && prices.egg <= 1000;
+    }
+
+    match /sales/{saleId} {
+      allow read: if true;
+      allow create: if isValidSale(request.resource.data);
+      allow update: if isValidSale(request.resource.data)
+        && (
+          !('settledBy' in request.resource.data)
+          || request.resource.data.settledBy == null
+          || isFamilyMember(request.resource.data.settledBy)
+        );
+      allow delete: if true;
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if true;
+      allow create: if isValidExpense(request.resource.data);
+      allow update: if isValidExpense(request.resource.data);
+      allow delete: if true;
+    }
+
+    match /settings/config {
+      allow read: if true;
+      allow create, update: if isValidPrices(request.resource.data.prices);
+      allow delete: if false;
+    }
+  }
+}
